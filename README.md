@@ -1,6 +1,6 @@
 # Venta LW15 with ESPHome
 
-A Seeed XIAO ESP32-C6 presses the LW15's existing power and fan buttons through two MOSFETs. It reads the original LED signals for power, water warning and fan speed. The Venta still controls its motor and water protection. Physical buttons keep working.
+The Venta LW15 has no smart-home interface. This ESPHome project connects it to Home Assistant through a Seeed XIAO ESP32-C6 that presses the original buttons and reads their status LEDs. The firmware and documentation were developed with AI assistance; check the wiring and behavior on your own unit.
 
 Tested on one three-speed LW15 with the [perfboard wiring example](docs/layout.md). Other board revisions need their own voltage and pin checks. The long-term thermal margin of the Venta's internal 5 V supply is **not yet measured**.
 
