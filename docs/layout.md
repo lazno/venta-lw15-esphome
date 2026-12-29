@@ -1,8 +1,10 @@
 # Perfboard wiring example
 
-This is one working layout, not a required board design. Use **individual-pad** 15 × 15 perfboard at 2.54 mm pitch, not stripboard. The left drawing shows the component side; the right drawing is already mirrored for the solder side. A coordinate names the same physical hole on both sides. Check each link with a meter. The drawing is not a safety certification.
+This is one working layout, not a required board design. It uses a Seeed XIAO ESP32-C6 on **individual-pad** 15 × 15 perfboard at 2.54 mm pitch, not stripboard.
 
-![Perfboard wiring example: component side and mirrored solder side](images/perfboard-wiring.webp)
+The left drawing shows the component side from above. Its thin colored lines indicate connections **underneath**, not extra top-side wires. The right drawing shows the solder side, already mirrored for the view after turning the board over. A coordinate names the same physical hole on both sides. The solder paths are listed below the drawing. Check every path and component orientation with a meter before applying power. The drawing is not a safety certification.
+
+![Component side and mirrored solder side of the perfboard](images/perfboard-wiring.webp)
 
 ## Harness and XIAO
 
