@@ -1,0 +1,485 @@
+{
+  "layout": "A2",
+  "source": "A2 built perfboard layout; see docs/layout.md",
+  "grid": {
+    "columns": "A-O",
+    "rows": 15,
+    "pitch_mm": 2.54,
+    "coordinate_view": "component side, same physical pads on mirrored underside"
+  },
+  "components": {
+    "Q1": {
+      "type": "2N7000",
+      "S": "D12",
+      "G": "D13",
+      "D": "D14"
+    },
+    "Q2": {
+      "type": "2N7000",
+      "S": "D11",
+      "G": "E11",
+      "D": "F11"
+    },
+    "R1": {
+      "type": "100 ohm",
+      "a": "B8",
+      "b": "E8"
+    },
+    "R2": {
+      "type": "100 ohm",
+      "a": "F8",
+      "b": "F9"
+    },
+    "R3": {
+      "type": "10 kohm",
+      "a": "C10",
+      "b": "C11"
+    },
+    "R4": {
+      "type": "10 kohm",
+      "a": "D9",
+      "b": "E9"
+    },
+    "R5": {
+      "type": "10 kohm",
+      "a": "M4",
+      "b": "N4"
+    },
+    "R6": {
+      "type": "10 kohm",
+      "a": "M5",
+      "b": "N5"
+    },
+    "R7": {
+      "type": "10 kohm",
+      "a": "M6",
+      "b": "M7"
+    },
+    "R8": {
+      "type": "10 kohm",
+      "a": "J8",
+      "b": "M8"
+    },
+    "R9": {
+      "type": "10 kohm",
+      "a": "N7",
+      "b": "N10"
+    },
+    "D1": {
+      "type": "1N4148",
+      "A": "G9",
+      "K": "G12"
+    },
+    "D2": {
+      "type": "1N4148",
+      "A": "H11",
+      "K": "H14"
+    },
+    "D3": {
+      "type": "1N4148",
+      "A": "I8",
+      "K": "I11"
+    },
+    "D4": {
+      "type": "1N4148",
+      "A": "J11",
+      "K": "J14"
+    },
+    "D5": {
+      "type": "1N4148",
+      "A": "N13",
+      "K": "K13"
+    },
+    "D6": {
+      "type": "1N5819",
+      "A": "A13",
+      "K": "A9"
+    },
+    "J1": {
+      "type": "removable or fixed supply link; open for connected USB testing",
+      "a": "A14",
+      "b": "A15"
+    }
+  },
+  "xiao_pins": {
+    "5V": "E1",
+    "GND": "F1",
+    "3V3": "G1",
+    "D10": "H1",
+    "D9": "I1",
+    "D8": "J1",
+    "D7": "K1",
+    "D0": "E7",
+    "D1": "F7",
+    "D2": "G7",
+    "D3": "H7",
+    "D4": "I7",
+    "D5": "J7",
+    "D6": "K7"
+  },
+  "harness_pin_order": [
+    {
+      "pin": 1,
+      "signal": "5V",
+      "pad": "C15"
+    },
+    {
+      "pin": 2,
+      "signal": "KPOW",
+      "pad": "D15"
+    },
+    {
+      "pin": 3,
+      "signal": "GND",
+      "pad": "E15"
+    },
+    {
+      "pin": 4,
+      "signal": "KFAN",
+      "pad": "F15"
+    },
+    {
+      "pin": 5,
+      "signal": "LPOW",
+      "pad": "G15"
+    },
+    {
+      "pin": 6,
+      "signal": "LOFF",
+      "pad": "H15"
+    },
+    {
+      "pin": 7,
+      "signal": "LFAN1",
+      "pad": "I15"
+    },
+    {
+      "pin": 8,
+      "signal": "LFAN2",
+      "pad": "J15"
+    },
+    {
+      "pin": 9,
+      "signal": "LFAN3",
+      "pad": "K15"
+    }
+  ],
+  "nets": [
+    {
+      "net": "5V from Venta",
+      "terminals": [
+        "C15",
+        "A15"
+      ],
+      "paths": [
+        [
+          "C15",
+          "A15"
+        ]
+      ]
+    },
+    {
+      "net": "5V after J1, before D6",
+      "terminals": [
+        "A14",
+        "A13"
+      ],
+      "paths": [
+        [
+          "A14",
+          "A13"
+        ]
+      ]
+    },
+    {
+      "net": "XIAO 5V after D6",
+      "terminals": [
+        "A9",
+        "E1"
+      ],
+      "paths": [
+        [
+          "A9",
+          "A1",
+          "E1"
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "terminals": [
+        "F1",
+        "D9",
+        "C10",
+        "D11",
+        "D12",
+        "E15"
+      ],
+      "paths": [
+        [
+          "F1",
+          "F6",
+          "D6",
+          "D12",
+          "E12",
+          "E15"
+        ],
+        [
+          "D10",
+          "C10"
+        ]
+      ]
+    },
+    {
+      "net": "3V3",
+      "terminals": [
+        "G1",
+        "N4",
+        "N5",
+        "M7",
+        "M8",
+        "N7"
+      ],
+      "paths": [
+        [
+          "G1",
+          "G3",
+          "N3",
+          "N7"
+        ],
+        [
+          "N7",
+          "M7",
+          "M8"
+        ]
+      ]
+    },
+    {
+      "net": "D0 / KPOW output to R1",
+      "terminals": [
+        "E7",
+        "E8"
+      ],
+      "paths": [
+        [
+          "E7",
+          "E8"
+        ]
+      ]
+    },
+    {
+      "net": "Q1 gate",
+      "terminals": [
+        "B8",
+        "C11",
+        "D13"
+      ],
+      "paths": [
+        [
+          "B8",
+          "B11",
+          "C11",
+          "C13",
+          "D13"
+        ]
+      ]
+    },
+    {
+      "net": "KPOW",
+      "terminals": [
+        "D14",
+        "D15"
+      ],
+      "paths": [
+        [
+          "D14",
+          "D15"
+        ]
+      ]
+    },
+    {
+      "net": "D1 / KFAN output to R2",
+      "terminals": [
+        "F7",
+        "F8"
+      ],
+      "paths": [
+        [
+          "F7",
+          "F8"
+        ]
+      ]
+    },
+    {
+      "net": "Q2 gate",
+      "terminals": [
+        "F9",
+        "E9",
+        "E11"
+      ],
+      "paths": [
+        [
+          "F9",
+          "E9",
+          "E11"
+        ]
+      ]
+    },
+    {
+      "net": "KFAN",
+      "terminals": [
+        "F11",
+        "F15"
+      ],
+      "paths": [
+        [
+          "F11",
+          "F15"
+        ]
+      ]
+    },
+    {
+      "net": "LPOW input",
+      "terminals": [
+        "G7",
+        "M4",
+        "G9"
+      ],
+      "paths": [
+        [
+          "M4",
+          "G4",
+          "G9"
+        ]
+      ]
+    },
+    {
+      "net": "LPOW connector",
+      "terminals": [
+        "G12",
+        "G15"
+      ],
+      "paths": [
+        [
+          "G12",
+          "G15"
+        ]
+      ]
+    },
+    {
+      "net": "LOFF input",
+      "terminals": [
+        "H7",
+        "M5",
+        "H11"
+      ],
+      "paths": [
+        [
+          "M5",
+          "H5",
+          "H11"
+        ]
+      ]
+    },
+    {
+      "net": "LOFF connector",
+      "terminals": [
+        "H14",
+        "H15"
+      ],
+      "paths": [
+        [
+          "H14",
+          "H15"
+        ]
+      ]
+    },
+    {
+      "net": "LFAN1 input",
+      "terminals": [
+        "I7",
+        "M6",
+        "I8"
+      ],
+      "paths": [
+        [
+          "M6",
+          "I6",
+          "I8"
+        ]
+      ]
+    },
+    {
+      "net": "LFAN1 connector",
+      "terminals": [
+        "I11",
+        "I15"
+      ],
+      "paths": [
+        [
+          "I11",
+          "I15"
+        ]
+      ]
+    },
+    {
+      "net": "LFAN2 input",
+      "terminals": [
+        "J7",
+        "J8",
+        "J11"
+      ],
+      "paths": [
+        [
+          "J7",
+          "J11"
+        ]
+      ]
+    },
+    {
+      "net": "LFAN2 connector",
+      "terminals": [
+        "J14",
+        "J15"
+      ],
+      "paths": [
+        [
+          "J14",
+          "J15"
+        ]
+      ]
+    },
+    {
+      "net": "LFAN3 input",
+      "terminals": [
+        "J1",
+        "N10",
+        "N13"
+      ],
+      "paths": [
+        [
+          "J1",
+          "J2",
+          "O2",
+          "O10",
+          "N10",
+          "N13"
+        ]
+      ]
+    },
+    {
+      "net": "LFAN3 connector",
+      "terminals": [
+        "K13",
+        "K15"
+      ],
+      "paths": [
+        [
+          "K13",
+          "K15"
+        ]
+      ]
+    }
+  ],
+  "note": "J1 component (A14-A15) is open in this netlist, closed for Venta-only power. All listed paths on solder side, no connection between adjacent unrelated nets."
+}
