@@ -1,6 +1,6 @@
 # Parts and wiring
 
-The adapter leaves the original controls, motor and water protection in place. It presses KPOW and KFAN through MOSFETs and reads five LED lines through diodes. [A2 layout and solder paths](layout.md) give the exact positions.
+The adapter leaves the original controls, motor and water protection in place. It presses KPOW and KFAN through MOSFETs and reads five LED lines through diodes. The [perfboard wiring example](layout.md) gives one set of component positions and solder paths.
 
 | Part | Quantity | Use |
 |---|---:|---|
@@ -11,7 +11,7 @@ The adapter leaves the original controls, motor and water protection in place. I
 | 1N4148 | 5 | Indicator inputs |
 | 1N5819 | 1 | Series diode on 5V supply |
 | 2-pin removable jumper | 1 | Positive supply link J1 |
-| Individual-pad 15 × 15 perfboard, 2.54 mm | 1 | A2 adapter |
+| Individual-pad 15 × 15 perfboard, 2.54 mm | 1 | Example adapter |
 | Nine-wire insulated harness and connector | 1 | Connection to original board |
 
 Use insulated wire and strain relief. Check the actual TO-92 transistor pinout before soldering.
@@ -31,8 +31,6 @@ Use insulated wire and strain relief. Check the actual TO-92 transistor pinout b
 | Always-on 5V | 5V | J1, then 1N5819 anode toward Venta and banded cathode toward XIAO |
 
 The five pullups go to **XIAO 3V3**, not 5V. A HIGH on D0 or D1 closes the respective MOSFET. External pulldowns keep both released during reset. With a low Venta LED signal, the input diode conducts and the GPIO reads LOW; with a high signal, the GPIO pullup holds HIGH. This circuit is **not** galvanically isolated and is not suitable for arbitrary 5V or 24V inputs. Measure both GPIO levels on your unit against the ESP32-C6 input limits before using it.
-
-![Original main board used to identify the signals](images/venta-mainboard.webp)
 
 ## Supply and USB
 

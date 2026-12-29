@@ -1,8 +1,8 @@
-# A2 perfboard layout
+# Perfboard wiring example
 
-This is the layout used in the working build. Use **individual-pad** 15 × 15 perfboard at 2.54 mm pitch, not stripboard. The left drawing shows the component side; the right drawing is already mirrored for the solder side. A coordinate names the same physical hole on both sides. Check each link with a meter. The drawing is not a safety certification.
+This is one working layout, not a required board design. Use **individual-pad** 15 × 15 perfboard at 2.54 mm pitch, not stripboard. The left drawing shows the component side; the right drawing is already mirrored for the solder side. A coordinate names the same physical hole on both sides. Check each link with a meter. The drawing is not a safety certification.
 
-![A2 component side and mirrored solder side](images/layout-a2.webp)
+![Perfboard wiring example: component side and mirrored solder side](images/perfboard-wiring.webp)
 
 ## Harness and XIAO
 
@@ -75,4 +75,4 @@ Each route is continuous through its intermediate pads. Join branches that share
 | LFAN3 input | J1 → J2 → O2 → O10 → N10 → N13 |
 | LFAN3 harness | K13 → K15 |
 
-The [machine-readable netlist](../hardware/a2-netlist.json) records the same connections. Check continuity, diode direction and isolation before connecting power. The link J1 only disconnects positive Venta 5V; it does not isolate ground or make simultaneous USB and Venta power safe.
+Check continuity, diode direction and isolation before connecting power. The link J1 only disconnects positive Venta 5V; it does not isolate ground or make simultaneous USB and Venta power safe.

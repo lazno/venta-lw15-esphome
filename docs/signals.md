@@ -24,6 +24,6 @@ H and L below are **electrical** HIGH and LOW at the original LED lines. The dio
 
 This matrix includes the inferred LFAN3 pattern; it is not a record of simultaneous voltage measurements of every row. During low water, LPOW stays active while the fan indicators go dark. When off, LOFF goes dark regardless of tank level, so **water status is unknown while off**. The signals do not measure actual motor speed or prove that the motor is running.
 
-![Original water-level contact, not modified by the adapter](images/water-contact.webp)
+The original controller retains all water protection. On the tested unit, touching the accessible tank contact with a finger could trigger the water-level response. Only try this after verifying the contact is at a safe low voltage; keep clear of exposed electronics and moving parts. In some early tests, attaching a lead with an alligator clip cleared the warning, but this could not be reproduced later. Do not use the clip to bypass the water sensor.
 
-The original contact and controller retain all water protection. An occasional blinking LPOW observed during investigation was not reproducible as a specific fault; do not infer a motor fault from it. Do not disconnect or block the motor for routine tests.
+An occasional blinking LPOW observed during investigation was not reproducible as a specific fault. Do not infer a motor fault from it or disconnect the motor for routine tests.

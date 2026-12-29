@@ -1,12 +1,12 @@
-# Venta LW15: KPOW/LPOW aus dem erprobten Integrationstest, zusätzlich Wasser und Lüfterstufen.
-# Gerät wird über Ventas 5-V-Versorgung gespeist. Keine Sollzustände nach Neustart wiederherstellen.
-# Nur KPOW D0 und KFAN D1 sind Ausgänge; die MOSFET-Gates haben externe 10-kOhm-Pulldowns.
+# Venta LW15 retrofit: power, water warning and fan speed from the original controller.
+# Powered by the Venta 5V supply. Never restore a requested state after reboot.
+# KPOW D0 and KFAN D1 are the only outputs; MOSFET gates have external 10k pulldowns.
 
 esphome:
-  name: venta-hardwaretest # bisherige ESPHome-/HA-Geräteidentität behalten
-  friendly_name: Venta Hardwaretest
+  name: venta-lw15
+  friendly_name: Venta LW15
   includes:
-    - venta_zustand.h
+    - venta_state.h
   on_boot:
     - priority: 700
       then:
@@ -15,9 +15,9 @@ esphome:
     - priority: -100
       then:
         - lambda: |-
-            id(fan_letzte_flanke) = millis();
-            id(warn_letzte_flanke) = millis();
-            ESP_LOGI("venta", "Start: KPOW und KFAN LOW; nur echte LED-Zustaende werden uebernommen");
+            id(fan_last_change) = millis();
+            id(warning_last_change) = millis();
+            ESP_LOGI("venta", "Boot: KPOW and KFAN LOW; read actual LED states only");
 
 esp32:
   board: seeed_xiao_esp32c6
@@ -25,7 +25,7 @@ esp32:
     type: esp-idf
 
 logger:
-  level: INFO # Zustandswechsel und Befehle; keine dauernden DEBUG-Meldungen
+  level: INFO # Log state changes and commands, not continuous polling
 
 wifi:
   ssid: !secret wifi_ssid
@@ -44,27 +44,27 @@ ota:
 output:
   - platform: gpio
     id: kpow_gate
-    pin: GPIO0 # D0/KPOW; OFF=LOW, ON=HIGH, niemals wiederherstellen
+    pin: GPIO0 # D0/KPOW; LOW=released, HIGH=pressed; never restore
   - platform: gpio
     id: kfan_gate
-    pin: GPIO1 # D1/KFAN; OFF=LOW, ON=HIGH, niemals wiederherstellen
+    pin: GPIO1 # D1/KFAN; LOW=released, HIGH=pressed; never restore
 
 binary_sensor:
   - platform: gpio
-    id: venta_ein
-    name: "Venta eingeschaltet" # vorhandene HA-Entität beibehalten
+    id: venta_on
+    name: "Venta powered on" # Observed LPOW state
     device_class: power
     pin:
-      number: GPIO2 # D2/LPOW: externer 10-kOhm-Pullup nach 3V3
+      number: GPIO2 # D2/LPOW: external 10k pullup to 3V3
       mode: INPUT
-      inverted: true # physisch LOW = eingeschaltet
+      inverted: true # Physical LOW = powered on
     filters:
       - delayed_on: 50ms
       - delayed_off: 50ms
     on_state:
-      - lambda: 'ESP_LOGI("venta", "LPOW: D2=%s, Venta %s", x ? "LOW" : "HIGH", x ? "EIN" : "AUS");'
+      - lambda: 'ESP_LOGI("venta", "LPOW: D2=%s, Venta %s", x ? "LOW" : "HIGH", x ? "ON" : "OFF");'
   - platform: gpio
-    id: wasser_led
+    id: water_led
     internal: true
     pin:
       number: GPIO21 # D3/LOFF
@@ -75,8 +75,8 @@ binary_sensor:
       - delayed_off: 50ms
     on_state:
       - lambda: |-
-          id(warn_letzte_flanke) = millis();
-          ESP_LOGD("venta_led", "LOFF: D3=%s, Wasserwarnung %s", x ? "LOW" : "HIGH", x ? "aktiv" : "aus");
+          id(warning_last_change) = millis();
+          ESP_LOGD("venta_led", "LOFF: D3=%s, water warning %s", x ? "LOW" : "HIGH", x ? "active" : "inactive");
   - platform: gpio
     id: fan1_led
     internal: true
@@ -89,7 +89,7 @@ binary_sensor:
       - delayed_off: 50ms
     on_state:
       - lambda: |-
-          id(fan_letzte_flanke) = millis();
+          id(fan_last_change) = millis();
           ESP_LOGD("venta_led", "LFAN1: D4=%s", x ? "LOW" : "HIGH");
   - platform: gpio
     id: fan2_led
@@ -103,13 +103,13 @@ binary_sensor:
       - delayed_off: 50ms
     on_state:
       - lambda: |-
-          id(fan_letzte_flanke) = millis();
+          id(fan_last_change) = millis();
           ESP_LOGD("venta_led", "LFAN2: D5=%s", x ? "LOW" : "HIGH");
   - platform: gpio
     id: fan3_led
     internal: true
     pin:
-      number: GPIO19 # D8/LFAN3, Zuordnung zur Stufe 3 am Gerät noch prüfen
+      number: GPIO19 # D8/LFAN3; check the third speed indicator on your unit
       mode: INPUT
       inverted: true
     filters:
@@ -117,322 +117,322 @@ binary_sensor:
       - delayed_off: 50ms
     on_state:
       - lambda: |-
-          id(fan_letzte_flanke) = millis();
+          id(fan_last_change) = millis();
           ESP_LOGD("venta_led", "LFAN3: D8=%s", x ? "LOW" : "HIGH");
   - platform: template
-    id: wassermangel
-    name: "Wassermangel"
+    id: low_water
+    name: "Low water"
     device_class: problem
     lambda: |-
-      // Im ausgeschalteten Zustand ist die LED aus: kein messbarer Wasserstand.
-      const venta::Anzeige a{
-        id(venta_ein).has_state(), id(venta_ein).state,
-        id(wasser_led).has_state(), id(wasser_led).state, venta::ruhig(millis(), id(warn_letzte_flanke)),
+      // The warning LED is off in standby, so the water state cannot be observed.
+      const venta::Indicators a{
+        id(venta_on).has_state(), id(venta_on).state,
+        id(water_led).has_state(), id(water_led).state, venta::stable(millis(), id(warning_last_change)),
         id(fan1_led).has_state() && id(fan2_led).has_state() && id(fan3_led).has_state(),
-        venta::ruhig(millis(), id(fan_letzte_flanke)),
+        venta::stable(millis(), id(fan_last_change)),
         id(fan1_led).state, id(fan2_led).state, id(fan3_led).state
       };
-      if (!venta::wasser_beobachtbar(a)) {
-        id(wassermangel).invalidate_state(); // return {} allein würde den alten HA-Zustand stehen lassen
+      if (!venta::warning_observable(a)) {
+        id(low_water).invalidate_state(); // return {} alone would leave the old HA state visible
         return {};
       }
-      return a.warn_aktiv;
+      return a.warning_active;
 
 sensor:
   - platform: uptime
-    name: "Laufzeit"
+    name: "Uptime"
     update_interval: 10s
   - platform: wifi_signal
-    name: "WLAN Signal"
+    name: "Wi-Fi signal"
     update_interval: 60s
   - platform: template
-    id: ist_stufe
-    name: "Aktuelle Lüfterstufe"
+    id: reported_speed
+    name: "Current fan speed"
     accuracy_decimals: 0
     update_interval: 250ms
     filters:
-      - delta: 0.5 # nur Stufenwechsel und Wechsel von/zu NAN nach HA schicken
+      - delta: 0.5 # Send only speed changes and changes to/from NAN to HA
     lambda: |-
-      const venta::Anzeige a{
-        id(venta_ein).has_state(), id(venta_ein).state,
-        id(wasser_led).has_state(), id(wasser_led).state, venta::ruhig(millis(), id(warn_letzte_flanke)),
+      const venta::Indicators a{
+        id(venta_on).has_state(), id(venta_on).state,
+        id(water_led).has_state(), id(water_led).state, venta::stable(millis(), id(warning_last_change)),
         id(fan1_led).has_state() && id(fan2_led).has_state() && id(fan3_led).has_state(),
-        venta::ruhig(millis(), id(fan_letzte_flanke)),
+        venta::stable(millis(), id(fan_last_change)),
         id(fan1_led).state, id(fan2_led).state, id(fan3_led).state
       };
-      const int stufe = venta::beobachtete_stufe(a);
-      return stufe > 0 ? (float) stufe : NAN;
+      const int speed = venta::observed_speed(a);
+      return speed > 0 ? (float) speed : NAN;
   - platform: template
-    name: "Fehlgeschlagene Steuerbefehle seit Start"
+    name: "Failed commands since boot"
     accuracy_decimals: 0
     update_interval: 30s
-    lambda: 'return (float) id(fehlerzaehler);'
+    lambda: 'return (float) id(failure_count);'
 
 text_sensor:
   - platform: template
-    id: geraet_status
-    name: "Gerätestatus"
+    id: device_status_entity
+    name: "Device status"
     update_interval: 250ms
     filters:
       - lambda: |-
-          if (id(geraet_status).has_state() && x == id(geraet_status).state) return {};
+          if (id(device_status_entity).has_state() && x == id(device_status_entity).state) return {};
           return x;
     on_value:
-      - lambda: 'ESP_LOGI("venta", "Geraetestatus: %s", x.c_str());'
+      - lambda: 'ESP_LOGI("venta", "Device status: %s", x.c_str());'
     lambda: |-
-      const venta::Anzeige a{
-        id(venta_ein).has_state(), id(venta_ein).state,
-        id(wasser_led).has_state(), id(wasser_led).state, venta::ruhig(millis(), id(warn_letzte_flanke)),
+      const venta::Indicators a{
+        id(venta_on).has_state(), id(venta_on).state,
+        id(water_led).has_state(), id(water_led).state, venta::stable(millis(), id(warning_last_change)),
         id(fan1_led).has_state() && id(fan2_led).has_state() && id(fan3_led).has_state(),
-        venta::ruhig(millis(), id(fan_letzte_flanke)),
+        venta::stable(millis(), id(fan_last_change)),
         id(fan1_led).state, id(fan2_led).state, id(fan3_led).state
       };
-      switch (venta::geraet(a)) {
-        case venta::Geraet::AUS: return {"Aus"};
-        case venta::Geraet::EIN: return {"Ein"};
-        case venta::Geraet::WASSERMANGEL: return {"Wassermangel"};
-        default: return {"Unbekannt"};
+      switch (venta::device_status(a)) {
+        case venta::DeviceStatus::OFF: return {"Off"};
+        case venta::DeviceStatus::ON: return {"On"};
+        case venta::DeviceStatus::LOW_WATER: return {"Low water"};
+        default: return {"Unknown"};
       }
 
 globals:
-  - id: befehl_laeuft
+  - id: command_running
     type: bool
     initial_value: 'false'
-  - id: power_ziel
+  - id: power_target
     type: bool
     initial_value: 'false'
-  - id: fan_letzte_flanke
+  - id: fan_last_change
     type: uint32_t
     initial_value: '0'
-  - id: warn_letzte_flanke
+  - id: warning_last_change
     type: uint32_t
     initial_value: '0'
-  - id: aktuelle_stufe
+  - id: current_speed
     type: int
     initial_value: '0'
-  - id: erwartete_stufe
+  - id: expected_speed
     type: int
     initial_value: '0'
-  - id: restliche_schritte
+  - id: steps_remaining
     type: int
     initial_value: '0'
-  - id: stufenfolge_ok
+  - id: sequence_ok
     type: bool
     initial_value: 'false'
-  - id: fehlerzaehler
+  - id: failure_count
     type: uint32_t
     initial_value: '0'
 
 switch:
   - platform: template
     name: "Venta Power"
-    id: power_schalter
+    id: power_switch
     optimistic: false
-    restore_mode: DISABLED # Setup ruft weder turn_on noch turn_off auf; kein alter Sollzustand.
+    restore_mode: DISABLED # Do not issue a power command during setup.
     lambda: |-
-      if (!id(venta_ein).has_state()) return {};
-      return id(venta_ein).state;
+      if (!id(venta_on).has_state()) return {};
+      return id(venta_on).state;
     turn_on_action:
       - if:
           condition:
-            lambda: 'return !id(befehl_laeuft);'
+            lambda: 'return !id(command_running);'
           then:
             - script.execute:
-                id: power_setzen
-                ziel: true
+                id: set_power
+                target: true
           else:
             - lambda: |-
-                id(fehlerzaehler)++;
-                ESP_LOGW("venta", "Power EIN abgelehnt: anderer Befehl laeuft");
+                id(failure_count)++;
+                ESP_LOGW("venta", "Power ON rejected: another command is running");
     turn_off_action:
       - if:
           condition:
-            lambda: 'return !id(befehl_laeuft);'
+            lambda: 'return !id(command_running);'
           then:
             - script.execute:
-                id: power_setzen
-                ziel: false
+                id: set_power
+                target: false
           else:
             - lambda: |-
-                id(fehlerzaehler)++;
-                ESP_LOGW("venta", "Power AUS abgelehnt: anderer Befehl laeuft");
+                id(failure_count)++;
+                ESP_LOGW("venta", "Power OFF rejected: another command is running");
 
-# Zielstufen als drei Befehle statt als optimistischen Select-Wert publizieren.
-# Nur "Aktuelle Lüfterstufe" spiegelt die beobachtete LED-Rückmeldung wider.
+# Publish three speed commands instead of an optimistic selection entity.
+# Only "Current fan speed" reports confirmed LED feedback.
 button:
   - platform: template
-    name: "Lüfterstufe 1 wählen"
+    name: "Select fan speed 1"
     on_press:
       - if:
           condition:
-            lambda: 'return !id(befehl_laeuft);'
+            lambda: 'return !id(command_running);'
           then:
             - script.execute:
-                id: stufe_setzen
-                ziel: 1
+                id: set_speed
+                target: 1
           else:
             - lambda: |-
-                id(fehlerzaehler)++;
-                ESP_LOGW("venta", "Stufenbefehl 1 abgelehnt: anderer Befehl laeuft");
+                id(failure_count)++;
+                ESP_LOGW("venta", "Speed 1 rejected: another command is running");
   - platform: template
-    name: "Lüfterstufe 2 wählen"
+    name: "Select fan speed 2"
     on_press:
       - if:
           condition:
-            lambda: 'return !id(befehl_laeuft);'
+            lambda: 'return !id(command_running);'
           then:
             - script.execute:
-                id: stufe_setzen
-                ziel: 2
+                id: set_speed
+                target: 2
           else:
             - lambda: |-
-                id(fehlerzaehler)++;
-                ESP_LOGW("venta", "Stufenbefehl 2 abgelehnt: anderer Befehl laeuft");
+                id(failure_count)++;
+                ESP_LOGW("venta", "Speed 2 rejected: another command is running");
   - platform: template
-    name: "Lüfterstufe 3 wählen"
+    name: "Select fan speed 3"
     on_press:
       - if:
           condition:
-            lambda: 'return !id(befehl_laeuft);'
+            lambda: 'return !id(command_running);'
           then:
             - script.execute:
-                id: stufe_setzen
-                ziel: 3
+                id: set_speed
+                target: 3
           else:
             - lambda: |-
-                id(fehlerzaehler)++;
-                ESP_LOGW("venta", "Stufenbefehl 3 abgelehnt: anderer Befehl laeuft");
+                id(failure_count)++;
+                ESP_LOGW("venta", "Speed 3 rejected: another command is running");
 
 script:
-  - id: power_setzen
+  - id: set_power
     mode: single
     parameters:
-      ziel: bool
+      target: bool
     then:
       - if:
           condition:
-            lambda: 'return !id(befehl_laeuft) && id(venta_ein).has_state() && id(venta_ein).state != ziel;'
+            lambda: 'return !id(command_running) && id(venta_on).has_state() && id(venta_on).state != target;'
           then:
             - lambda: |-
-                id(befehl_laeuft) = true;
-                id(power_ziel) = ziel;
-                ESP_LOGI("venta", "Power %s: vorher %s; KPOW 200 ms HIGH",
-                         ziel ? "EIN" : "AUS", id(venta_ein).state ? "EIN" : "AUS");
+                id(command_running) = true;
+                id(power_target) = target;
+                ESP_LOGI("venta", "Power %s: previously %s; KPOW 200 ms HIGH",
+                         target ? "ON" : "OFF", id(venta_on).state ? "ON" : "OFF");
             - output.turn_on: kpow_gate
             - delay: 200ms
             - output.turn_off: kpow_gate
             - wait_until:
                 condition:
-                  lambda: 'return id(venta_ein).has_state() && id(venta_ein).state == id(power_ziel);'
+                  lambda: 'return id(venta_on).has_state() && id(venta_on).state == id(power_target);'
                 timeout: 2s
             - lambda: |-
-                if (id(venta_ein).has_state() && id(venta_ein).state == id(power_ziel)) {
-                  ESP_LOGI("venta", "Power %s bestaetigt (LPOW)", id(power_ziel) ? "EIN" : "AUS");
+                if (id(venta_on).has_state() && id(venta_on).state == id(power_target)) {
+                  ESP_LOGI("venta", "Power %s confirmed by LPOW", id(power_target) ? "ON" : "OFF");
                 } else {
-                  id(fehlerzaehler)++;
-                  ESP_LOGW("venta", "Power %s TIMEOUT, LPOW=%s; kein zweiter Impuls",
-                           id(power_ziel) ? "EIN" : "AUS",
-                           id(venta_ein).has_state() ? (id(venta_ein).state ? "EIN" : "AUS") : "unbekannt");
+                  id(failure_count)++;
+                  ESP_LOGW("venta", "Power %s TIMEOUT, LPOW=%s; no second pulse",
+                           id(power_target) ? "ON" : "OFF",
+                           id(venta_on).has_state() ? (id(venta_on).state ? "ON" : "OFF") : "unknown");
                 }
                 id(kpow_gate).turn_off();
-                id(befehl_laeuft) = false;
+                id(command_running) = false;
           else:
             - lambda: |-
-                if (id(befehl_laeuft)) {
-                  id(fehlerzaehler)++;
-                  ESP_LOGW("venta", "Power-Befehl abgelehnt: anderer Befehl laeuft");
-                } else if (!id(venta_ein).has_state()) {
-                  id(fehlerzaehler)++;
-                  ESP_LOGW("venta", "Power-Befehl abgelehnt: LPOW unbekannt");
-                } else ESP_LOGI("venta", "Power: Ziel %s bereits erreicht, kein Impuls", ziel ? "EIN" : "AUS");
+                if (id(command_running)) {
+                  id(failure_count)++;
+                  ESP_LOGW("venta", "Power command rejected: another command is running");
+                } else if (!id(venta_on).has_state()) {
+                  id(failure_count)++;
+                  ESP_LOGW("venta", "Power command rejected: LPOW unknown");
+                } else ESP_LOGI("venta", "Power: target %s already reached, no pulse", target ? "ON" : "OFF");
 
-  - id: stufe_setzen
+  - id: set_speed
     mode: single
     parameters:
-      ziel: int
+      target: int
     then:
       - if:
           condition:
             lambda: |-
-              return !id(befehl_laeuft) && id(venta_ein).has_state() && id(venta_ein).state &&
-                     id(wasser_led).has_state() && !id(wasser_led).state &&
+              return !id(command_running) && id(venta_on).has_state() && id(venta_on).state &&
+                     id(water_led).has_state() && !id(water_led).state &&
                      id(fan1_led).has_state() && id(fan2_led).has_state() && id(fan3_led).has_state() &&
-                     venta::ruhig(millis(), id(warn_letzte_flanke)) &&
-                     venta::ruhig(millis(), id(fan_letzte_flanke)) &&
-                     venta::stufe(id(fan1_led).state, id(fan2_led).state, id(fan3_led).state) > 0 &&
-                     ziel >= 1 && ziel <= 3;
+                     venta::stable(millis(), id(warning_last_change)) &&
+                     venta::stable(millis(), id(fan_last_change)) &&
+                     venta::speed(id(fan1_led).state, id(fan2_led).state, id(fan3_led).state) > 0 &&
+                     target >= 1 && target <= 3;
           then:
             - lambda: |-
-                id(befehl_laeuft) = true;
-                id(aktuelle_stufe) = venta::stufe(id(fan1_led).state, id(fan2_led).state, id(fan3_led).state);
-                id(restliche_schritte) = venta::schritte(id(aktuelle_stufe), ziel);
-                id(stufenfolge_ok) = true;
-                ESP_LOGI("venta", "Luefterstufe %d -> %d: %d Tastendruecke noetig",
-                         id(aktuelle_stufe), ziel, id(restliche_schritte));
+                id(command_running) = true;
+                id(current_speed) = venta::speed(id(fan1_led).state, id(fan2_led).state, id(fan3_led).state);
+                id(steps_remaining) = venta::steps(id(current_speed), target);
+                id(sequence_ok) = true;
+                ESP_LOGI("venta", "Fan speed %d -> %d: %d presses required",
+                         id(current_speed), target, id(steps_remaining));
             - while:
                 condition:
-                  lambda: 'return id(stufenfolge_ok) && id(restliche_schritte) > 0;'
+                  lambda: 'return id(sequence_ok) && id(steps_remaining) > 0;'
                 then:
                   - if:
                       condition:
                         lambda: |-
-                          return id(venta_ein).has_state() && id(venta_ein).state &&
-                                 id(wasser_led).has_state() && !id(wasser_led).state &&
+                          return id(venta_on).has_state() && id(venta_on).state &&
+                                 id(water_led).has_state() && !id(water_led).state &&
                                  id(fan1_led).has_state() && id(fan2_led).has_state() && id(fan3_led).has_state() &&
-                                 venta::ruhig(millis(), id(warn_letzte_flanke)) &&
-                                 venta::ruhig(millis(), id(fan_letzte_flanke)) &&
-                                 venta::stufe(id(fan1_led).state, id(fan2_led).state, id(fan3_led).state) == id(aktuelle_stufe);
+                                 venta::stable(millis(), id(warning_last_change)) &&
+                                 venta::stable(millis(), id(fan_last_change)) &&
+                                 venta::speed(id(fan1_led).state, id(fan2_led).state, id(fan3_led).state) == id(current_speed);
                       then:
                         - lambda: |-
-                            id(erwartete_stufe) = venta::naechste_stufe(id(aktuelle_stufe));
-                            ESP_LOGI("venta", "KFAN 200 ms HIGH; erwarte Stufe %d", id(erwartete_stufe));
+                            id(expected_speed) = venta::next_speed(id(current_speed));
+                            ESP_LOGI("venta", "KFAN 200 ms HIGH; expect speed %d", id(expected_speed));
                         - output.turn_on: kfan_gate
                         - delay: 200ms
                         - output.turn_off: kfan_gate
                         - wait_until:
                             condition:
                               lambda: |-
-                                if (!id(venta_ein).has_state() || !id(venta_ein).state ||
-                                    !id(wasser_led).has_state() || id(wasser_led).state ||
+                                if (!id(venta_on).has_state() || !id(venta_on).state ||
+                                    !id(water_led).has_state() || id(water_led).state ||
                                     !id(fan1_led).has_state() || !id(fan2_led).has_state() || !id(fan3_led).has_state())
-                                  return true; // sofort abbrechen
-                                if (!venta::ruhig(millis(), id(fan_letzte_flanke)) ||
-                                    !venta::ruhig(millis(), id(warn_letzte_flanke))) return false;
-                                const int beobachtet = venta::stufe(id(fan1_led).state, id(fan2_led).state, id(fan3_led).state);
-                                return beobachtet != id(aktuelle_stufe); // erwartete, fremde oder widerspruechliche LEDs
+                                  return true; // Abort immediately
+                                if (!venta::stable(millis(), id(fan_last_change)) ||
+                                    !venta::stable(millis(), id(warning_last_change))) return false;
+                                const int observed = venta::speed(id(fan1_led).state, id(fan2_led).state, id(fan3_led).state);
+                                return observed != id(current_speed); // Expected, unexpected or contradictory LEDs
                             timeout: 6s
                         - if:
                             condition:
                               lambda: |-
-                                return id(venta_ein).has_state() && id(venta_ein).state &&
-                                       id(wasser_led).has_state() && !id(wasser_led).state &&
-                                       venta::ruhig(millis(), id(warn_letzte_flanke)) &&
-                                       venta::ruhig(millis(), id(fan_letzte_flanke)) &&
-                                       venta::stufe(id(fan1_led).state, id(fan2_led).state, id(fan3_led).state) == id(erwartete_stufe);
+                                return id(venta_on).has_state() && id(venta_on).state &&
+                                       id(water_led).has_state() && !id(water_led).state &&
+                                       venta::stable(millis(), id(warning_last_change)) &&
+                                       venta::stable(millis(), id(fan_last_change)) &&
+                                       venta::speed(id(fan1_led).state, id(fan2_led).state, id(fan3_led).state) == id(expected_speed);
                             then:
                               - lambda: |-
-                                  id(aktuelle_stufe) = id(erwartete_stufe);
-                                  id(restliche_schritte)--;
-                                  ESP_LOGI("venta", "KFAN bestaetigt: Stufe %d; verbleibende Impulse %d",
-                                           id(aktuelle_stufe), id(restliche_schritte));
+                                  id(current_speed) = id(expected_speed);
+                                  id(steps_remaining)--;
+                                  ESP_LOGI("venta", "KFAN confirmed: speed %d; remaining presses %d",
+                                           id(current_speed), id(steps_remaining));
                             else:
                               - lambda: |-
-                                  id(stufenfolge_ok) = false;
-                                  id(fehlerzaehler)++;
-                                  ESP_LOGW("venta", "Stufenfolge abgebrochen: erwartet %d, LEDs=%d/%d/%d, LPOW=%d, LOFF=%d (Timeout, Fehler oder Eingriff)",
-                                           id(erwartete_stufe), id(fan1_led).state, id(fan2_led).state, id(fan3_led).state,
-                                           id(venta_ein).state, id(wasser_led).state);
+                                  id(sequence_ok) = false;
+                                  id(failure_count)++;
+                                  ESP_LOGW("venta", "Speed sequence aborted: expected %d, LEDs=%d/%d/%d, LPOW=%d, LOFF=%d (timeout, fault or manual input)",
+                                           id(expected_speed), id(fan1_led).state, id(fan2_led).state, id(fan3_led).state,
+                                           id(venta_on).state, id(water_led).state);
                       else:
                         - lambda: |-
-                            id(stufenfolge_ok) = false;
-                            id(fehlerzaehler)++;
-                            ESP_LOGW("venta", "Stufenfolge abgebrochen: Venta aus, Wassermangel oder LED-Zustand unbekannt");
+                            id(sequence_ok) = false;
+                            id(failure_count)++;
+                            ESP_LOGW("venta", "Speed sequence aborted: power off, low water or unknown LED state");
             - lambda: |-
                 id(kfan_gate).turn_off();
-                if (id(stufenfolge_ok) && id(restliche_schritte) == 0)
-                  ESP_LOGI("venta", "Luefterstufe %d bestaetigt", id(aktuelle_stufe));
-                id(befehl_laeuft) = false;
+                if (id(sequence_ok) && id(steps_remaining) == 0)
+                  ESP_LOGI("venta", "Fan speed %d confirmed", id(current_speed));
+                id(command_running) = false;
           else:
             - lambda: |-
-                id(fehlerzaehler)++;
-                ESP_LOGW("venta", "Stufenbefehl %d abgelehnt: anderer Befehl, Venta aus, Wassermangel oder Stufe unbekannt", ziel);
+                id(failure_count)++;
+                ESP_LOGW("venta", "Speed %d rejected: another command, power off, low water or unknown speed", target);
